@@ -97,29 +97,3 @@ ranking pass.
 > Note: the message→item mapping is in-memory, so reactions are learned for items
 > posted during the current process lifetime. Restarting the bot clears it.
 
-## Project layout
-
-```
-bot/
-  fetcher.py            RSS fetch & parse (time-window filtered)
-  ranker.py             LLM ranking -> top N
-  notifier.py           abstract notifier base class
-  notifiers/discord.py  Discord publishing + reactions + slash commands
-  tracker.py            reaction -> interests.md keyword learning
-llm/
-  base.py               abstract LLM client
-  anthropic_client.py   / openai_client.py / gemini_client.py
-  __init__.py           make_client() factory
-settings.py             env (pydantic-settings) + YAML config loading/validation
-init.py                 --init flow
-scheduler.py            APScheduler cron
-main.py                 entrypoint
-config.example/         committed templates
-```
-
-### Extending
-
-- **Add a notifier** (e.g. Slack): subclass `bot/notifier.py:Notifier` and
-  implement `publish()`.
-- **Add an LLM provider:** subclass `llm/base.py:LLMClient`, implement
-  `complete()`, and register it in `llm/__init__.py:make_client`.
