@@ -1,0 +1,5 @@
+feeds:
+  - url: https://hnrss.org/frontpage
+    tags: [dev, startup]
+  - url: https://feeds.feedburner.com/oreilly/radar
+    tags: [AI, tech]

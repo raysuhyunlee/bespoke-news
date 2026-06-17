@@ -1,0 +1,18 @@
+# config (generated at --init, holds secrets/personal data)
+config/
+
+# env
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.uv/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

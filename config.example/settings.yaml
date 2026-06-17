@@ -1,0 +1,10 @@
+schedule: "0 9 * * MON"    # cron: every Monday 9 AM (local time)
+top_n: 10
+lookback_days: 7
+
+discord:
+  channel_id: "YOUR_CHANNEL_ID"
+
+llm:
+  provider: "anthropic"        # anthropic | openai | gemini
+  model: "claude-sonnet-4-6"
