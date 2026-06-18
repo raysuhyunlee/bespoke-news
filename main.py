@@ -22,30 +22,32 @@ from scheduler import build_scheduler
 from settings import load_feeds, load_interests, validate_startup
 
 
-async def run_cycle(notifier: DiscordNotifier, llm_client, cfg) -> None:
+async def run_cycle(notifier: DiscordNotifier, llm_client, settings) -> None:
     """One end-to-end pass: fetch -> rank -> publish. Errors are logged, not fatal."""
     try:
         feeds = load_feeds()
-        items = await asyncio.to_thread(fetch_all, feeds, cfg.lookback_days)
+        items = await asyncio.to_thread(fetch_all, feeds, settings.lookback_days)
         if not items:
             logger.info("No items in window; skipping cycle")
             return
         interests = load_interests()
-        ranked = await asyncio.to_thread(rank, llm_client, interests, items, cfg.top_n)
+        ranked = await asyncio.to_thread(rank, llm_client, interests, items, settings.top_n)
         await notifier.publish(ranked)
     except Exception as e:  # noqa: BLE001 — keep the bot alive across cycles
         logger.exception("Newsletter cycle failed: {}", e)
 
 
 async def serve(run_now: bool) -> None:
-    env, cfg = validate_startup()
-    llm_client = make_client(cfg.llm.provider, env.key_for(cfg.llm.provider), cfg.llm.model)
-    notifier = DiscordNotifier(env, cfg, llm_client)
+    settings = validate_startup()
+    llm_client = make_client(
+        settings.llm_provider, settings.key_for(settings.llm_provider), settings.llm_model
+    )
+    notifier = DiscordNotifier(settings, llm_client)
 
     async def job() -> None:
-        await run_cycle(notifier, llm_client, cfg)
+        await run_cycle(notifier, llm_client, settings)
 
-    scheduler = build_scheduler(cfg.schedule, job)
+    scheduler = build_scheduler(settings.schedule, job)
     scheduler.start()
 
     if run_now:

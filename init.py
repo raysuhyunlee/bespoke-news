@@ -12,8 +12,8 @@ Config files created at config/.
 Please edit the following before running:
   - config/feeds.yaml      -> add your RSS feeds
   - config/interests.md    -> describe your interests
-  - config/settings.yaml   -> set your Discord channel ID and LLM provider
-  - .env                   -> add your API keys (copy from .env.example)
+  - .env                   -> Discord IDs, API keys, LLM provider/model, schedule
+                              (copy from .env.example)
 Then run: uv run main.py
 """
 

@@ -31,19 +31,17 @@ prints what to edit:
 |------|------|
 | `config/feeds.yaml` | your RSS feeds (`url` + optional `tags`) |
 | `config/interests.md` | natural-language description of what you care about |
-| `config/settings.yaml` | Discord channel ID, schedule, `top_n`, LLM provider/model |
-| `.env` | `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, and your provider's API key |
+| `.env` | all settings: Discord IDs/token, API keys, LLM provider/model, `SCHEDULE`, `TOP_N`, `LOOKBACK_DAYS` |
 
 `config/` and `.env` are gitignored — they hold your secrets and personal data.
 
 ### LLM provider
 
-Set the provider and model in `config/settings.yaml`:
+Set the provider and model in `.env`:
 
-```yaml
-llm:
-  provider: "anthropic"      # anthropic | openai | gemini
-  model: "claude-sonnet-4-6"
+```bash
+LLM_PROVIDER=anthropic        # anthropic | openai | gemini
+LLM_MODEL=claude-sonnet-4-6
 ```
 
 Provide the matching key in `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or
@@ -58,16 +56,15 @@ uv run main.py --now    # also run one cycle immediately on startup
 ```
 
 The bot stays connected to Discord (to serve reactions and slash commands) and
-runs a fetch/rank/publish cycle on the cron schedule in `settings.yaml`
-(default: Mondays 9 AM, `0 9 * * MON`). Set `SCHEDULE` in `.env` to override the
-YAML schedule without editing config.
+runs a fetch/rank/publish cycle on the cron schedule from `SCHEDULE` in `.env`
+(default: Mondays 9 AM, `0 9 * * MON`).
 
 ## Discord bot setup
 
 1. Create an application + bot at <https://discord.com/developers/applications>.
 2. Copy the bot token into `.env` as `DISCORD_TOKEN`. Put your server ID in
    `DISCORD_GUILD_ID` (right-click server → Copy Server ID; requires Developer Mode).
-3. Copy the target channel's ID into `config/settings.yaml` → `discord.channel_id`.
+3. Copy the target channel's ID into `.env` as `DISCORD_CHANNEL_ID`.
 4. Invite the bot with these scopes/permissions:
    - **Scopes:** `bot`, `applications.commands`
    - **Permissions:** View Channel, Send Messages, Add Reactions, Read Message History

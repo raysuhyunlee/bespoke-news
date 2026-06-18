@@ -11,7 +11,7 @@ from discord.ext import commands
 from loguru import logger
 
 from llm.base import LLMClient
-from settings import AppConfig, Env, Feed, load_feeds, save_feeds
+from settings import Feed, Settings, load_feeds, save_feeds
 
 from ..fetcher import NewsItem
 from ..notifier import Notifier
@@ -19,10 +19,10 @@ from ..tracker import THUMBS_DOWN, THUMBS_UP, record_reaction
 
 
 class DiscordNotifier(Notifier):
-    def __init__(self, env: Env, cfg: AppConfig, llm_client: LLMClient) -> None:
-        self.channel_id = cfg.discord.channel_id
-        self.guild_id = env.discord_guild_id
-        self.token = env.discord_token
+    def __init__(self, settings: Settings, llm_client: LLMClient) -> None:
+        self.channel_id = settings.discord_channel_id
+        self.guild_id = settings.discord_guild_id
+        self.token = settings.discord_token
         self.llm = llm_client
 
         intents = discord.Intents.default()
