@@ -1,5 +1,11 @@
 feeds:
   - url: https://hnrss.org/frontpage
     tags: [dev, startup]
-  - url: https://feeds.feedburner.com/oreilly/radar
-    tags: [AI, tech]
+  - url: http://feeds.bbci.co.uk/news/world/rss.xml
+    tags: [news, world]
+  - url: https://www.theverge.com/rss/index.xml
+    tags: [tech, dev]
+  - url: https://feeds.bloomberg.com/markets/news.rss
+    tags: [business, finance]
+  - url: https://techcrunch.com/feed/
+    tags: [tech, startup]
