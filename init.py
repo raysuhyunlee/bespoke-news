@@ -1,19 +1,17 @@
-"""--init: generate config/ from config.example/ and an .env from .env.example."""
+"""--init: generate config/ from config.example/."""
 
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
 
-from settings import CONFIG_DIR, EXAMPLE_DIR, ROOT
+from settings import CONFIG_DIR, EXAMPLE_DIR
 
 INSTRUCTIONS = """\
 Config files created at config/.
 Please edit the following before running:
   - config/feeds.yaml      -> add your RSS feeds
   - config/interests.md    -> describe your interests
-  - .env                   -> Discord IDs, API keys, LLM provider/model, schedule
-                              (copy from .env.example)
+  - config/settings.yaml   -> Discord IDs/token, API keys, LLM provider/model, schedule
 Then run: uv run main.py
 """
 
@@ -24,11 +22,5 @@ def run_init() -> None:
     else:
         shutil.copytree(EXAMPLE_DIR, CONFIG_DIR)
         print(f"Copied {EXAMPLE_DIR.name}/ -> {CONFIG_DIR.name}/")
-
-    env_path = ROOT / ".env"
-    env_example = ROOT / ".env.example"
-    if not env_path.exists() and env_example.exists():
-        shutil.copyfile(env_example, env_path)
-        print("Created .env from .env.example")
 
     print("\n" + INSTRUCTIONS)

@@ -1,6 +1,6 @@
-"""Startup config + env loading and validation.
+"""Startup config loading and validation.
 
-All settings live in `.env` (loaded via pydantic-settings into `Settings`).
+All settings live in `config/settings.yaml` (loaded into `AppConfig`).
 Feeds and interests stay as their own content files under config/.
 
 Everything fails fast with clear errors if required values are missing/malformed.
@@ -12,8 +12,7 @@ from pathlib import Path
 
 import yaml
 from loguru import logger
-from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BaseModel, ValidationError, field_validator
 
 ROOT = Path(__file__).resolve().parent
 CONFIG_DIR = ROOT / "config"
@@ -21,59 +20,53 @@ EXAMPLE_DIR = ROOT / "config.example"
 
 FEEDS_PATH = CONFIG_DIR / "feeds.yaml"
 INTERESTS_PATH = CONFIG_DIR / "interests.md"
+SETTINGS_PATH = CONFIG_DIR / "settings.yaml"
 
 PROVIDERS = {"anthropic", "openai", "gemini"}
 
 
-class Settings(BaseSettings):
-    """All settings, loaded from .env / process env. Validated at startup."""
+class DiscordConfig(BaseModel):
+    token: str
+    guild_id: int
+    channel_id: int
 
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", extra="ignore"
-    )
 
-    # Discord
-    discord_token: str = Field(..., alias="DISCORD_TOKEN")
-    discord_guild_id: int = Field(..., alias="DISCORD_GUILD_ID")
-    discord_channel_id: int = Field(..., alias="DISCORD_CHANNEL_ID")
+class LLMConfig(BaseModel):
+    provider: str
+    model: str
+    anthropic_api_key: str | None = None
+    openai_api_key: str | None = None
+    google_api_key: str | None = None
 
-    # LLM provider keys — only the one matching `llm_provider` is required
-    anthropic_api_key: str | None = Field(None, alias="ANTHROPIC_API_KEY")
-    openai_api_key: str | None = Field(None, alias="OPENAI_API_KEY")
-    google_api_key: str | None = Field(None, alias="GOOGLE_API_KEY")
-
-    # Behaviour
-    schedule: str = Field("0 9 * * MON", alias="SCHEDULE")
-    top_n: int = Field(10, alias="TOP_N")
-    lookback_days: int = Field(7, alias="LOOKBACK_DAYS")
-    llm_provider: str = Field("anthropic", alias="LLM_PROVIDER")
-    llm_model: str = Field(..., alias="LLM_MODEL")
-
-    @field_validator("llm_provider")
+    @field_validator("provider")
     @classmethod
     def _known_provider(cls, v: str) -> str:
         if v not in PROVIDERS:
-            raise ValueError(f"Unknown LLM_PROVIDER '{v}'. Use anthropic | openai | gemini.")
+            raise ValueError(f"Unknown llm.provider '{v}'. Use anthropic | openai | gemini.")
         return v
 
-    @model_validator(mode="after")
-    def _require_provider_key(self) -> Settings:
-        self.key_for(self.llm_provider)  # raises if the selected provider's key is missing
-        return self
-
-    def key_for(self, provider: str) -> str:
+    def key(self) -> str:
         mapping = {
             "anthropic": self.anthropic_api_key,
             "openai": self.openai_api_key,
             "gemini": self.google_api_key,
         }
-        key = mapping.get(provider)
+        key = mapping.get(self.provider)
         if not key:
             raise ValueError(
-                f"LLM provider '{provider}' selected but its API key env var is unset. "
-                f"Set the matching key in .env (see .env.example)."
+                f"LLM provider '{self.provider}' selected but its api key is unset. "
+                f"Set llm.{self.provider}_api_key in config/settings.yaml."
             )
         return key
+
+
+class AppConfig(BaseModel):
+    schedule: str = "0 9 * * MON"
+    top_n: int = 10
+    # fetch window in days; if unset, derived from the schedule interval
+    lookback_days: int | None = None
+    discord: DiscordConfig
+    llm: LLMConfig
 
 
 class Feed(BaseModel):
@@ -86,6 +79,20 @@ def _require_config_dir() -> None:
         raise SystemExit(
             "config/ not found. Run `uv run main.py --init` first, then edit the files."
         )
+
+
+def load_config() -> AppConfig:
+    _require_config_dir()
+    try:
+        raw = yaml.safe_load(SETTINGS_PATH.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        raise SystemExit(f"Malformed config/settings.yaml:\n{e}") from e
+    try:
+        cfg = AppConfig.model_validate(raw)
+    except ValidationError as e:
+        raise SystemExit(f"Invalid config/settings.yaml:\n{e}") from e
+    cfg.llm.key()  # raises if the selected provider's key is missing
+    return cfg
 
 
 def load_feeds() -> list[Feed]:
@@ -109,25 +116,14 @@ def load_interests() -> str:
     return INTERESTS_PATH.read_text(encoding="utf-8")
 
 
-def load_settings() -> Settings:
-    try:
-        return Settings()  # type: ignore[call-arg]
-    except ValidationError as e:
-        raise SystemExit(
-            f"Missing/invalid settings (.env):\n{e}\n"
-            f"Copy .env.example to .env and fill it in."
-        ) from e
-
-
-def validate_startup() -> Settings:
-    """Load all settings and fail fast. Returns the validated Settings."""
-    s = load_settings()
+def validate_startup() -> AppConfig:
+    """Load config and fail fast. Returns the validated AppConfig."""
+    cfg = load_config()
     logger.info(
-        "Config OK — provider={} model={} top_n={} lookback={}d schedule='{}'",
-        s.llm_provider,
-        s.llm_model,
-        s.top_n,
-        s.lookback_days,
-        s.schedule,
+        "Config OK — provider={} model={} top_n={} schedule='{}'",
+        cfg.llm.provider,
+        cfg.llm.model,
+        cfg.top_n,
+        cfg.schedule,
     )
-    return s
+    return cfg

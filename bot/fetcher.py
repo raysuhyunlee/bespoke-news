@@ -60,8 +60,8 @@ def _fetch_one(feed: Feed, cutoff: datetime) -> list[NewsItem]:
     return items
 
 
-def fetch_all(feeds: list[Feed], lookback_days: int) -> list[NewsItem]:
-    cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days)
+def fetch_all(feeds: list[Feed], lookback: timedelta) -> list[NewsItem]:
+    cutoff = datetime.now(timezone.utc) - lookback
     out: list[NewsItem] = []
     for feed in feeds:
         try:
@@ -70,5 +70,5 @@ def fetch_all(feeds: list[Feed], lookback_days: int) -> list[NewsItem]:
             out.extend(got)
         except Exception as e:  # noqa: BLE001 — one bad feed must not kill the run
             logger.warning("Feed {} failed, skipping: {}", feed.url, e)
-    logger.info("Fetched {} items total (lookback {}d)", len(out), lookback_days)
+    logger.info("Fetched {} items total (lookback {})", len(out), lookback)
     return out

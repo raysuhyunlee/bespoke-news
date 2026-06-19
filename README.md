@@ -21,32 +21,32 @@ RSS feeds ──▶ fetch (time-window) ──▶ LLM rank ──▶ Discord pos
 
 ```bash
 uv sync                 # install dependencies
-uv run main.py --init   # generate config/ and .env from templates
+uv run main.py --init   # generate config/ from templates
 ```
 
-`--init` copies `config.example/` → `config/` and `.env.example` → `.env`, then
-prints what to edit:
+`--init` copies `config.example/` → `config/`, then prints what to edit:
 
 | File | Edit |
 |------|------|
 | `config/feeds.yaml` | your RSS feeds (`url` + optional `tags`) |
 | `config/interests.md` | natural-language description of what you care about |
-| `.env` | all settings: Discord IDs/token, API keys, LLM provider/model, `SCHEDULE`, `TOP_N`, `LOOKBACK_DAYS` |
+| `config/settings.yaml` | all settings: Discord IDs/token, API keys, LLM provider/model, `schedule`, `top_n` |
 
-`config/` and `.env` are gitignored — they hold your secrets and personal data.
+`config/` is gitignored — it holds your secrets and personal data.
 
 ### LLM provider
 
-Set the provider and model in `.env`:
+Set the provider and model in `config/settings.yaml`:
 
-```bash
-LLM_PROVIDER=anthropic        # anthropic | openai | gemini
-LLM_MODEL=claude-sonnet-4-6
+```yaml
+llm:
+  provider: "anthropic"      # anthropic | openai | gemini
+  model: "claude-sonnet-4-6"
 ```
 
-Provide the matching key in `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or
-`GOOGLE_API_KEY`). Only the selected provider's key is required; startup fails
-fast with a clear message if it's missing.
+Provide the matching key under `llm` in `config/settings.yaml`
+(`anthropic_api_key`, `openai_api_key`, or `google_api_key`). Only the selected
+provider's key is required; startup fails fast with a clear message if it's missing.
 
 ## Running
 
@@ -56,15 +56,18 @@ uv run main.py --now    # also run one cycle immediately on startup
 ```
 
 The bot stays connected to Discord (to serve reactions and slash commands) and
-runs a fetch/rank/publish cycle on the cron schedule from `SCHEDULE` in `.env`
-(default: Mondays 9 AM, `0 9 * * MON`).
+runs a fetch/rank/publish cycle on the cron schedule from `schedule` in
+`config/settings.yaml` (default: Mondays 9 AM, `0 9 * * MON`). The fetch window
+defaults to the schedule interval (e.g. weekly → last 7 days), so each run covers
+exactly the time since the previous one; set `lookback_days` to override it.
 
 ## Discord bot setup
 
 1. Create an application + bot at <https://discord.com/developers/applications>.
-2. Copy the bot token into `.env` as `DISCORD_TOKEN`. Put your server ID in
-   `DISCORD_GUILD_ID` (right-click server → Copy Server ID; requires Developer Mode).
-3. Copy the target channel's ID into `.env` as `DISCORD_CHANNEL_ID`.
+2. Copy the bot token into `config/settings.yaml` as `discord.token`. Put your
+   server ID in `discord.guild_id` (right-click server → Copy Server ID; requires
+   Developer Mode).
+3. Copy the target channel's ID into `config/settings.yaml` as `discord.channel_id`.
 4. Invite the bot with these scopes/permissions:
    - **Scopes:** `bot`, `applications.commands`
    - **Permissions:** View Channel, Send Messages, Add Reactions, Read Message History
