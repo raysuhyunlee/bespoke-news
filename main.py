@@ -19,12 +19,12 @@ from bot.fetcher import fetch_all
 from bot.notifiers.discord import DiscordNotifier
 from bot.ranker import rank
 from init import run_init
-from llm import make_client
+from llm import configure_lm
 from scheduler import build_scheduler, schedule_interval
 from settings import load_feeds, load_interests, validate_startup
 
 
-async def run_cycle(notifier: DiscordNotifier, llm_client, cfg) -> None:
+async def run_cycle(notifier: DiscordNotifier, cfg) -> None:
     """One end-to-end pass: fetch -> rank -> publish. Errors are logged, not fatal."""
     try:
         feeds = load_feeds()
@@ -38,7 +38,7 @@ async def run_cycle(notifier: DiscordNotifier, llm_client, cfg) -> None:
             logger.info("No items in window; skipping cycle")
             return
         interests = load_interests()
-        ranked = await asyncio.to_thread(rank, llm_client, interests, items, cfg.top_n)
+        ranked = await asyncio.to_thread(rank, interests, items, cfg.top_n)
         await notifier.publish(ranked)
     except Exception as e:  # noqa: BLE001 — keep the bot alive across cycles
         logger.exception("Newsletter cycle failed: {}", e)
@@ -47,13 +47,13 @@ async def run_cycle(notifier: DiscordNotifier, llm_client, cfg) -> None:
 async def run_once() -> None:
     """Run one full fetch/rank/publish cycle (incl. Discord), then exit."""
     cfg = validate_startup()
-    llm_client = make_client(cfg.llm.provider, cfg.llm.key(), cfg.llm.model)
-    notifier = DiscordNotifier(cfg, llm_client)
+    configure_lm(cfg.llm.provider, cfg.llm.key(), cfg.llm.model)
+    notifier = DiscordNotifier(cfg)
 
     async def _kickoff() -> None:
         # wait for the gateway so publish() has a channel, run the cycle, then stop
         await notifier.bot.wait_until_ready()
-        await run_cycle(notifier, llm_client, cfg)
+        await run_cycle(notifier, cfg)
         await notifier.bot.close()
 
     asyncio.create_task(_kickoff())
@@ -63,11 +63,11 @@ async def run_once() -> None:
 
 async def serve(run_now: bool) -> None:
     cfg = validate_startup()
-    llm_client = make_client(cfg.llm.provider, cfg.llm.key(), cfg.llm.model)
-    notifier = DiscordNotifier(cfg, llm_client)
+    configure_lm(cfg.llm.provider, cfg.llm.key(), cfg.llm.model)
+    notifier = DiscordNotifier(cfg)
 
     async def job() -> None:
-        await run_cycle(notifier, llm_client, cfg)
+        await run_cycle(notifier, cfg)
 
     scheduler = build_scheduler(cfg.schedule, job)
     scheduler.start()

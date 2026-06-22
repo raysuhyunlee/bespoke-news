@@ -10,7 +10,6 @@ from discord import app_commands
 from discord.ext import commands
 from loguru import logger
 
-from llm.base import LLMClient
 from settings import AppConfig, Feed, load_feeds, save_feeds
 
 from ..fetcher import NewsItem
@@ -19,11 +18,10 @@ from ..tracker import THUMBS_DOWN, THUMBS_UP, record_reaction
 
 
 class DiscordNotifier(Notifier):
-    def __init__(self, cfg: AppConfig, llm_client: LLMClient) -> None:
+    def __init__(self, cfg: AppConfig) -> None:
         self.channel_id = cfg.discord.channel_id
         self.guild_id = cfg.discord.guild_id
         self.token = cfg.discord.token
-        self.llm = llm_client
 
         intents = discord.Intents.default()
         intents.reactions = True
@@ -84,7 +82,7 @@ class DiscordNotifier(Notifier):
             else:
                 return
             # record_reaction does blocking file IO (+ maybe an LLM call)
-            await asyncio.to_thread(record_reaction, self.llm, item, positive)
+            await asyncio.to_thread(record_reaction, item, positive)
 
     def _register_commands(self) -> None:
         feed_group = app_commands.Group(name="feed", description="Manage RSS feeds")

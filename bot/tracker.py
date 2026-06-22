@@ -7,13 +7,12 @@ item's feed/entry tags when present, else LLM extraction.
 
 from __future__ import annotations
 
-import json
 import re
 import threading
 
+import dspy
 from loguru import logger
 
-from llm.base import LLMClient
 from settings import INTERESTS_PATH
 
 from .fetcher import NewsItem
@@ -21,24 +20,26 @@ from .fetcher import NewsItem
 THUMBS_UP = "👍"
 THUMBS_DOWN = "👎"
 
-_EXTRACT_USER = (
-    "Extract 3 keywords from this news title. Respond with a JSON array only.\n"
-    "Title: {title}"
-)
+
+class ExtractKeywords(dspy.Signature):
+    """Extract 3 concise topic keywords from a news title."""
+
+    title: str = dspy.InputField()
+    keywords: list[str] = dspy.OutputField()
+
+
+_extract = dspy.Predict(ExtractKeywords)
 
 # serialize interests.md read-modify-write across concurrent reaction events
 _file_lock = threading.Lock()
 
 
-def extract_keywords(client: LLMClient, item: NewsItem) -> list[str]:
+def extract_keywords(item: NewsItem) -> list[str]:
     if item.tags:
         return item.tags[:3]
     try:
-        raw = client.complete("", _EXTRACT_USER.format(title=item.title))
-        match = re.search(r"\[.*\]", raw, re.DOTALL)
-        if match:
-            kws = [str(k).strip() for k in json.loads(match.group(0)) if str(k).strip()]
-            return kws[:3]
+        kws = [str(k).strip() for k in _extract(title=item.title).keywords if str(k).strip()]
+        return kws[:3]
     except Exception as e:  # noqa: BLE001
         logger.warning("Keyword extraction failed for {!r}: {}", item.title, e)
     return []
@@ -68,8 +69,8 @@ def _append_under(text: str, header: str, keywords: list[str]) -> str:
     return "\n".join(out) + "\n"
 
 
-def record_reaction(client: LLMClient, item: NewsItem, positive: bool) -> list[str]:
-    keywords = extract_keywords(client, item)
+def record_reaction(item: NewsItem, positive: bool) -> list[str]:
+    keywords = extract_keywords(item)
     if not keywords:
         logger.info("No keywords for {!r}, nothing learned", item.title)
         return []
