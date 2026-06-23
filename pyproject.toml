@@ -14,17 +14,6 @@ dependencies = [
     "loguru>=0.7.2",
 ]
 
-[project.scripts]
-newsletter-bot = "main:main"
-
-[tool.setuptools]
-py-modules = ["main", "settings", "init", "scheduler"]
-packages = ["bot", "bot.notifiers", "llm"]
-
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
-
 [dependency-groups]
 dev = [
     "pytest>=9.1.0",
