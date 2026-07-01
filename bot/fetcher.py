@@ -16,12 +16,13 @@ from settings import Feed
 class NewsItem:
     title: str
     url: str
-    summary: str
+    rss_summary: str
     published: datetime
     tags: list[str] = field(default_factory=list)
     # filled in by the ranker
     score: int = 0
     reason: str = ""
+    bot_summary: str = ""
 
 
 def _entry_datetime(entry) -> datetime | None:
@@ -52,7 +53,7 @@ def _fetch_one(feed: Feed, cutoff: datetime) -> list[NewsItem]:
             NewsItem(
                 title=title,
                 url=url,
-                summary=summary.strip(),
+                rss_summary=summary.strip(),
                 published=published,
                 tags=list(dict.fromkeys(feed.tags + entry_tags)),
             )

@@ -51,6 +51,8 @@ class DiscordNotifier(Notifier):
         channel = await self._get_channel()
         for rank, item in enumerate(items, start=1):
             content = f"{rank}. [{item.title}]({item.url})\n> {item.reason}"
+            if item.bot_summary:
+                content += f"\n{item.bot_summary}"
             msg = await channel.send(content)
             await msg.add_reaction(THUMBS_UP)
             await msg.add_reaction(THUMBS_DOWN)
